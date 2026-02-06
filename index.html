@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivia Master - Dark Glass Mode</title>
+    <style>
+        /* --- RESET & DASAR --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            /* Background Gradient Gelap untuk menonjolkan efek Glass */
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+            overflow: hidden; /* Mencegah scroll saat animasi */
+        }
+
+        /* --- CONTAINER UTAMA (GLASSMORPHISM) --- */
+        .game-container {
+            background: rgba(255, 255, 255, 0.05); /* Transparan */
+            backdrop-filter: blur(16px); /* Efek Blur di belakang */
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            position: relative;
+            overflow: hidden;
+            transition: height 0.3s ease;
+        }
+
+        /* --- ELEMEN UI UMUM --- */
+        h1, h2 {
+            text-align: center;
+            margin-bottom: 1rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        p {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: #d1d5db;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        /* Tombol Utama */
+        .btn-primary {
+            background: linear-gradient(90deg, #ff00cc, #333399);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 0, 204, 0.5);
+        }
+
+        /* --- LAYAR PERMAINAN --- */
+        .screen {
+            display: none; /* Disembunyikan secara default */
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Header Game (Progress & Score) */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: #a5b4fc;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #00d2ff;
+            width: 0%;
+            transition: width 0.4s ease;
+            box-shadow: 0 0 10px #00d2ff;
+        }
+
+        /* Grid Jawaban */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 500px) {
+            .options-grid {
+                grid-template-columns: 1fr; /* 1 kolom di HP */
+            }
+        }
+
+        /* Tombol Jawaban */
+        .option-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .option-btn:hover:not(.disabled) {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* --- FEEDBACK VISUAL (Benar/Salah) --- */
+        .option-btn.correct {
+            background: rgba(46, 213, 115, 0.8) !important;
+            border-color: #2ed573;
+            animation: pulse 0.5s;
+        }
+
+        .option-btn.wrong {
+            background: rgba(255, 71, 87, 0.8) !important;
+            border-color: #ff4757;
+            animation: shake 0.4s;
+        }
+
+        .option-btn.disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        /* --- ANIMASI --- */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); box-shadow: 0 0 15px #2ed573; }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Layar Hasil */
+        .score-big {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #00d2ff;
+            margin: 1rem 0;
+            text-shadow: 0 0 20px rgba(0, 210, 255, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Container Utama Game -->
+    <div class="game-container">
+        
+        <!-- LAYAR 1: START MENU -->
+        <div id="start-screen" class="screen active">
+            <h1>Trivia Master</h1>
+            <p>Uji pengetahuanmu dengan desain yang elegan.<br>Siap menerima tantangan?</p>
+            <button class="btn-primary" onclick="startGame()">Mulai Game</button>
+        </div>
+
+        <!-- LAYAR 2: PERMAINAN (QUIZ) -->
+        <div id="game-screen" class="screen">
+            <div class="game-header">
+                <span id="question-counter">Soal 1/5</span>
+                <span id="score-display">Skor: 0</span>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="progress-container">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+
+            <!-- Pertanyaan -->
+            <h2 id="question-text">Pertanyaan akan muncul di sini...</h2>
+
+            <!-- Opsi Jawaban -->
+            <div id="options-container" class="options-grid">
+                <!-- Tombol akan digenerate oleh JavaScript -->
+            </div>
+        </div>
+
+        <!-- LAYAR 3: HASIL AKHIR -->
+        <div id="result-screen" class="screen">
+            <h1>Game Over!</h1>
+            <p id="result-message">Kamu hebat!</p>
+            <div class="score-big" id="final-score">0</div>
+            <p>Skor Akhir Kamu</p>
+            <button class="btn-primary" onclick="restartGame()">Main Lagi</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA PERTANYAAN (Bisa ditambah sesuai keinginan) ---
+        const questions = [
+            {
+                question: "Apa ibu kota negara Indonesia yang baru sedang dibangun?",
+                options: ["Jakarta", "Nusantara", "Bandung", "Surabaya"],
+                correct: 1 // Indeks jawaban benar (mulai dari 0)
+            },
+            {
+                question: "Planet manakah yang dikenal sebagai Planet Merah?",
+                options: ["Venus", "Mars", "Jupiter", "Saturnus"],
+                correct: 1
+            },
+            {
+                question: "Bahasa pemrograman dasar untuk struktur halaman web adalah?",
+                options: ["Python", "Java", "HTML", "C++"],
+                correct: 2
+            },
+            {
+                question: "Berapa hasil dari 5 x 5 + 5?",
+                options: ["30", "50", "25", "55"],
+                correct: 0
+            },
+            {
+                question: "Simbol kimia untuk air adalah?",
+                options: ["O2", "CO2", "H2O", "HO2"],
+                correct: 2
+            }
+        ];
+
+        // --- VARIABEL STATE ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswering = false; // Mencegah klik ganda
+
+        // --- REFERENSI DOM (Elemen HTML) ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const progressFill = document.getElementById('progress-fill');
+        const questionCounter = document.getElementById('question-counter');
+        const scoreDisplay = document.getElementById('score-display');
+        const finalScore = document.getElementById('final-score');
+        const resultMessage = document.getElementById('result-message');
+
+        // --- FUNGSI NAVIGASI LAYAR ---
+        function showScreen(screenName) {
+            // Sembunyikan semua layar
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            // Tampilkan layar yang diminta
+            document.getElementById(screenName).classList.add('active');
+        }
+
+        // --- LOGIKA UTAMA GAME ---
+
+        function startGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            updateScore();
+            showScreen('game-screen');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswering = false; // Buka kunci jawaban
+            const currentQuestion = questions[currentQuestionIndex];
+
+            // Update Teks
+            questionText.innerText = currentQuestion.question;
+            questionCounter.innerText = `Soal ${currentQuestionIndex + 1}/${questions.length}`;
+            
+            // Update Progress Bar
+            const progressPercent = ((currentQuestionIndex) / questions.length) * 100;
+            progressFill.style.width = `${progressPercent}%`;
+
+            // Bersihkan opsi lama
+            optionsContainer.innerHTML = '';
+
+            // Buat tombol baru untuk setiap opsi
+            currentQuestion.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.innerText = option;
+                btn.classList.add('option-btn');
+                // Tambahkan event click
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, selectedBtn) {
+            if (isAnswering) return; // Cegah klik jika sedang proses
+            isAnswering = true;
+
+            const currentQuestion = questions[currentQuestionIndex];
+            const correctIndex = currentQuestion.correct;
+            const buttons = optionsContainer.querySelectorAll('.option-btn');
+
+            // Logika Benar/Salah
+            if (selectedIndex === correctIndex) {
+                // Jawaban BENAR
+                selectedBtn.classList.add('correct'); // Tambah kelas hijau & pulse
+                score += 100; // Tambah skor
+                updateScore();
+            } else {
+                // Jawaban SALAH
+                selectedBtn.classList.add('wrong'); // Tambah kelas merah & shake
+                // Tampilkan juga jawaban yang benar agar user tahu
+                buttons[correctIndex].classList.add('correct');
+            }
+
+            // Nonaktifkan semua tombol agar tidak bisa diklik lagi
+            buttons.forEach(btn => btn.classList.add('disabled'));
+
+            // Delay otomatis ke soal berikutnya (1.5 detik)
+            setTimeout(() => {
+                nextQuestion();
+            }, 1500);
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                endGame();
+            }
+        }
+
+        function updateScore() {
+            scoreDisplay.innerText = `Skor: ${score}`;
+        }
+
+        function endGame() {
+            // Update Progress Bar ke 100%
+            progressFill.style.width = '100%';
+            
+            // Set Pesan berdasarkan skor
+            const maxScore = questions.length * 100;
+            if (score === maxScore) {
+                resultMessage.innerText = "Sempurna! Kamu Jenius!";
+            } else if (score > maxScore / 2) {
+                resultMessage.innerText = "Kerja Bagus!";
+            } else {
+                resultMessage.innerText = "Jangan Menyerah, Coba Lagi!";
+            }
+
+            finalScore.innerText = score;
+            showScreen('result-screen');
+        }
+
+        function restartGame() {
+            // Efek transisi halus saat reset
+            startGame();
+        }
+
+    </script>
+</body>
+</html>
